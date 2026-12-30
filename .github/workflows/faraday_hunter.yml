@@ -1,0 +1,40 @@
+name: Faraday 7/24 Crypto Cloud Hunter
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Calisma modu: scan (canli av) veya backtest (30 gunluk test)'
+        required: false
+        default: 'scan'
+
+jobs:
+  run-hunter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Faraday Cloud Engine
+        env:
+          FIREBASE_SA_JSON: ${{ secrets.FIREBASE_SA_JSON }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_MODE: ${{ github.event.inputs.mode || 'scan' }}
+        run: |
+          if [ "$RUN_MODE" = "backtest" ]; then
+            python backtest.py
+          else
+            python hunter.py
+          fi
